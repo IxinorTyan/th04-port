@@ -297,7 +297,6 @@ void CChara::Step()
  if (m_bMiss && m_invulnerableTimeLeft==0 && m_nextLifeComeTimeLeft==0) {
   // Count the hit before tools or a deathbomb can cancel the life loss.
   practice::RecordHit();
-  m_pStage->RequestFastRetry();
   if (practice::Enabled(practice::Invincible)) {
    m_bMiss=false;
    m_invulnerableTimeLeft=6;
@@ -371,6 +370,7 @@ void CChara::Step()
 					m_pStage->ChangePlayerPerformance(21-m_pStage->m_playerPerformance);
 				m_pStage->ChangePlayerPerformance(-4);
 				m_pStage->m_nMiss++;original::Miss();
+				m_pStage->RequestFastRetry();
 				m_pStage->SetDream(std::clamp(m_pStage->GetDream()-1,0,7));
 			}
 			m_missExplodeRadius+=7.0f*16.0f;
@@ -456,7 +456,7 @@ void CChara::DrawCollisionArea()
 	const auto& practiceOptions = practice::Options();
 	const bool boxes = display.hitboxes != ExtraOptions::HitboxesOff;
 	const bool focused = CCommonFunctionInput::LShiftKey(m_pStage->GetCurKeyState());
-	const bool point = (focused && (display.playerPoint || practiceOptions.showHitbox)) ||
+	const bool point = (focused && display.playerPoint) ||
 	                   (CGame::GVar().m_bPracticeMode && practiceOptions.alwaysHitbox);
 	if (!boxes && !point) return;
 
@@ -503,7 +503,7 @@ void CChara::DrawCollisionArea()
 			}
 		}
 		// Both pellet and large bullet centers use inclusive +/-4 px in TH04.
-		outline(x - 4, y - 4, x + 4, y + 4);
+		outline(x - BulletHitRadius, y - BulletHitRadius, x + BulletHitRadius, y + BulletHitRadius);
 		if (!point) rect(x, y, x + 1, y + 1);
 	}
 	if (point) {

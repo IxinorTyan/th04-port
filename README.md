@@ -31,6 +31,8 @@ You can also specify the game data directory at launch.
 
 Select or drop the game files onto the game page, then start the game. Your browser stores the files and your progress locally. Return using the same browser profile and address, including the port number. Clearing site data also removes your saves. See the [browser guide](docs/web.md) for details.
 
+On Windows, set `TH04_PC98_FONT` to the path of a 2048×2048 PC-98 font BMP to use it for Japanese text.
+
 ## Practice and replays
 
 ### Practice a phase
@@ -39,7 +41,7 @@ Select or drop the game files onto the game page, then start the game. Your brow
 2. Start at the beginning of a stage or jump to a midboss or boss phase. Adjust lives, bombs, power and Dream before starting. Dream ranges from 0 to 7 and defaults to 0.
 3. The boss gauge shows phase boundaries and a countdown. Press `Tab` for inputs, timing and HP details, including individual bars for Marisa’s orbs in stage 4 and Yuuka’s crosses in stage 6.
 
-In Practice, **MISS counts hits**, even if a deathbomb saves the life. Stage 2 boss practice includes Kurumi’s opening shot before the dialogue.
+In Practice, **MISS counts hits**, even if a deathbomb saves the life. A successful deathbomb does not trigger automatic retry. Kurumi’s pre-dialogue shot follows the original difficulty and timing rules.
 
 ### Record and play back
 
@@ -53,10 +55,11 @@ Press `Tab` in **Option** to switch pages. Menus, dialogue, endings and Music Ro
 
 | Display option | Default | Behavior |
 |---|---|---|
-| Focus point | On | Shows the player’s center while holding `Shift` |
+| Focus point | Off | Shows the player’s center while holding `Shift` |
 | Hitboxes | Off | Show just the player’s hitbox or all collision overlays |
-| Smoothing | On | Interpolates movement and background scrolling between ticks while keeping sprite edges sharp |
-| Flashes | Reduced | Blends white flashes and scattered sparks at 50% opacity. Bomb portraits, shot impacts and invincibility cues retain their original appearance |
+| Smoothing | Off | Interpolates movement and background scrolling between ticks while keeping sprite edges sharp |
+| Flashes | Normal | Reduced mode blends white flashes and scattered sparks at 50% opacity. Bomb portraits, shot impacts and invincibility cues retain their original appearance |
+| Boss Info | Off | Adds phase and timer details to the original health display |
 | Web aspect ratio | 16:10 | Fits the original 640×400 proportions to the window. Also supports 4:3, 16:9 and stretch to fill |
 
 Adjust music and effects independently on the Sound page. The Music Room shares the same music source and has clickable `F4` and `F5` controls at the bottom.
@@ -76,7 +79,7 @@ FM26 and FM86 work without additional recordings. The repository does not includ
 | `X` / `K` | Bomb or backspace during high score entry |
 | `Shift` | Move slowly |
 | `Esc` | Pause or go back |
-| Title menu: `Practice` / `Replay` | Choose with the arrows and confirm with `Z` or `Enter`. `R` also opens Replay. |
+| Title menu: `Practice` / `Replay` | Choose with the arrows and confirm with `Z` or `Enter`. `P` opens Practice and `R` opens Replay. |
 | `Tab` in Option | Switch between Main, Display and Sound |
 | `F11` | Toggle fullscreen on Windows |
 | `Tab` during play | Toggle detailed stats and input display |

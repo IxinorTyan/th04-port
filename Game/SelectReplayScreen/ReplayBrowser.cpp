@@ -29,7 +29,7 @@ void CSelectReplayScreen::ReadCatalog()
         CReplay replay;
         if (!replay.LoadFile(entry.path.c_str())) continue;
         for (int i=0; i<7; ++i)
-            if (replay.m_stageFlag[i] && !replay.m_keyState[i].empty())
+            if (replay.HasStage(i))
                 entry.stages.push_back({i,replay.m_stageScore[i]});
         if (entry.stages.empty()) continue;
 
@@ -81,16 +81,11 @@ void CSelectReplayScreen::ChooseReplay()
     const auto& entry=col.entries[col.cursor];
     const int stage=entry.stages[m_segment].stage;
     CReplay candidate;
-    if (!candidate.LoadFile(entry.path.c_str()) || !candidate.m_stageFlag[stage] ||
-        candidate.m_keyState[stage].empty()) {
+    if (!candidate.LoadStage(entry.path.c_str(),stage)) {
         std::strcpy(m_statusError,"Could not load replay");
         return;
     }
-    auto& g=CGame::GVar();
-    g.m_replay=std::move(candidate);
-    g.m_bReplayMode=true;
-    g.m_playStage=stage;
-    g.OnBeginGame();
+    CGame::GVar().BeginReplay(std::move(candidate),stage);
     m_bQuit=true;
     m_quitCode=SELECTREPLAYSCREEN_END_SELECTED_REPLAY;
 }

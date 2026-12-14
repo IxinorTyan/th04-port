@@ -12,14 +12,15 @@ namespace th5w{
 struct ExtraOptions {
 	enum Language { Japanese, English, SimplifiedChinese, TraditionalChinese, LanguageCount };
 	int language = Japanese;
-	bool playerPoint = true;
+	bool playerPoint = false;
 	enum HitboxMode { HitboxesOff, HitboxesSelf, HitboxesAll };
 	int hitboxes = HitboxesOff;
-	bool smoothMotion = true;
-	bool reduceFlashes = true;
+	bool smoothMotion = false;
+	bool reduceFlashes = false;
 	int musicVolume = 100;
 	int effectVolume = 100;
 	int aspect = 0;
+	bool bossInfo = false;
 	void ApplyAspect() const;
 };
 
@@ -64,6 +65,7 @@ public:
 	int DreamScoreUnit() const;
 
 	void LoadConfig();
+	void BeginReplay(CReplay&& replay,int stage);
 	void LoadProgramConfig();
 	bool SaveConfig();
 	void OnClear();

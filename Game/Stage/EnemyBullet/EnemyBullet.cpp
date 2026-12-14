@@ -423,7 +423,7 @@ void CEnemyBullet::Shoot(ENEMY_SHOOT_INFO *shootInfo,bool bSpecialBullet,bool bA
 	if (shootInfo->shootOrigX<=m_clipXLow||shootInfo->shootOrigX>=m_clipXHigh||
 		shootInfo->shootOrigY<=m_clipYLow||shootInfo->shootOrigY>=m_clipYHigh)
 		return;
-	if (m_pStage->m_pChara->TestCrash(shootInfo->shootOrigX,shootInfo->shootOrigY,4.0f*16.0f,4.0f*16.0f))
+	if (m_pStage->m_pChara->TestCrash(shootInfo->shootOrigX,shootInfo->shootOrigY,CChara::BulletHitRadius*16.f,CChara::BulletHitRadius*16.f))
 	{
 		m_pStage->m_pChara->m_bMiss=true;
 		return;
@@ -807,7 +807,7 @@ void CEnemyBullet::Step()
 					else
 					{
 						//test crash with chara, the PC98 ver assumes only grazed bullets can crash chara
-						if (m_pStage->m_pChara->TestCrash(m_bullets[i].curX,m_bullets[i].curY,4.0f*16.0f,4.0f*16.0f))
+						if (m_pStage->m_pChara->TestCrash(m_bullets[i].curX,m_bullets[i].curY,CChara::BulletHitRadius*16.f,CChara::BulletHitRadius*16.f))
 						{
 							m_bullets[i].flag=2;
 							m_pStage->m_pChara->m_bMiss=true;
@@ -936,19 +936,21 @@ void CEnemyBullet::Draw()
 	else
 	{
 		// ReC98 th04_main.asm:9803-9813 & pellet_r.asm:18-25,111-116:
-		// Render only pellets captured during Step(), all white tops first then all gray bottoms.
+		// The smooth pass composites the native shadow inside one round silhouette.
+		const bool round=m_pelletRenderCount && CGame::GVar().m_options.smoothMotion && m_pStage->MotionAllowed();
+		auto& res=*m_pStage->m_pStageRes;
+		if (round) web::graphics::PelletShadow(m_dotBulletShadowColor);
+		auto* mask=round ? res.m_pImgDotBulletShadow : res.m_pImgDotBullet;
+		const auto* rgb=res.m_palette+15*3;
 		for (int k=0;k<m_pelletRenderCount;k++)
 		{
 			const int i=m_pelletRenderSlots[k];
 			web::graphics::Motion bullet(motion(i));
-			// th04_main.asm:9807-9812 selects V_WHITE (palette 15).
-			// Keep the shared gather mask white and tint only the pellet pass.
-			const auto* rgb = m_pStage->m_pStageRes->m_palette + 15*3;
-			m_pStage->m_pStageRes->DrawStageObjectImageColorScaled(
-				m_pStage->m_pStageRes->m_pImgDotBullet,pixel(m_bullets[i].curX),pixel(m_bullets[i].curY),
+			res.DrawStageObjectImageColorScaled(mask,pixel(m_bullets[i].curX),pixel(m_bullets[i].curY),
 				rgb[0]/255.0f,rgb[1]/255.0f,rgb[2]/255.0f);
 		}
-		for (int k=0;k<m_pelletRenderCount;k++)
+		if (round) web::graphics::PelletShadow(nullptr);
+		else for (int k=0;k<m_pelletRenderCount;k++)
 		{
 			const int i=m_pelletRenderSlots[k];
 			web::graphics::Motion bullet(motion(i));

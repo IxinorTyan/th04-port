@@ -14,7 +14,7 @@ export function bindInput(m, canvas) {
         const k = code(e);
         if ((e.metaKey || e.altKey || (e.ctrlKey && k===82)) && !held.has(k)) return;
         if (document.activeElement !== canvas && !held.has(k)) return;
-        if (![8,9,13,16,17,27,32,33,34,35,36,37,38,39,40,45,46,65,68,70,81,82,83,85,88,90,97,99,103,105,160,161].includes(k)
+        if (![8,9,13,16,17,27,32,33,34,35,36,37,38,39,40,45,46,65,68,70,80,81,82,83,85,88,90,97,99,103,105,160,161].includes(k)
             && !(k >= 112 && k <= 118) && k !== 123 && !(k >= 48 && k <= 57)) return;
         e.preventDefault();
         if (e.repeat) return;

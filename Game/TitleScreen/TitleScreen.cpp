@@ -7,7 +7,7 @@ namespace th5w {
 namespace {
 enum MainRow { MainGame, Extra, Practice, Replay, HighScore, MusicRoom, Option, About, Quit, MainCount };
 enum OptionRow { PageTitle, Rank, Lives, Bombs, BGM, SE, Speed, Language, PlayerPoint,
-                 Hitboxes, Smooth, Effects, Aspect, MusicVolume, EffectVolume, Reset, LeaveOptions };
+                 Hitboxes, Smooth, Effects, Aspect, BossInfo, MusicVolume, EffectVolume, Reset, LeaveOptions };
 struct OptionPage {
     const char* name;
     std::vector<OptionRow> rows;
@@ -18,14 +18,14 @@ const OptionPage Pages[] = {
 #ifdef __EMSCRIPTEN__
                  Aspect,
 #endif
-                 Reset, LeaveOptions}},
+                 BossInfo, Reset, LeaveOptions}},
     {u8"\u58f0\u97f3", {PageTitle, BGM, SE, MusicVolume, EffectVolume, Reset, LeaveOptions}},
 };
 int OptionY(int row, OptionRow item)
 {
     if (item == Reset) return 298;
     if (item == LeaveOptions) return 318;
-    return 168 + row * 20;
+    return 168 + row * 18;
 }
 constexpr int Inactive = 1, Active = 8, Locked = 12, Description = 15;
 constexpr int PaletteFadeFrames = 15 + 63; // 15 color-0 frames, then 63 color frames.
@@ -129,6 +129,7 @@ void CTitleScreen::Initialize(bool bRollTama, int cursorInitialPos, bool bSwitch
     }
     if (!MainEnabled(m_mainCursor)) m_mainCursor = MainGame;
     m_lastKey = op::MenuKeys();
+    m_lastP = CGame::s_pCurGame->m_input.GetKeyState(DIK_P) != 0;
     m_lastR = CGame::s_pCurGame->m_input.GetKeyState(DIK_R) != 0;
     m_idleFrame = 0;
     CGame::s_pCurGame->m_fpsLimit = 56;
@@ -189,6 +190,9 @@ int CTitleScreen::Step()
     const auto held = op::MenuKeys();
     const auto pressed = static_cast<unsigned short>(m_lastKey ? 0 : held);
     m_lastKey = held;
+    const bool pDown = CGame::s_pCurGame->m_input.GetKeyState(DIK_P) != 0;
+    m_pPressed = pDown && !m_lastP;
+    m_lastP = pDown;
     const bool rDown = CGame::s_pCurGame->m_input.GetKeyState(DIK_R) != 0;
     m_rPressed = rDown && !m_lastR;
     m_lastR = rDown;
@@ -382,6 +386,7 @@ void CTitleScreen::ChangeOption(int delta, bool confirm)
     case Language: Cycle(o.language, delta, 0, ExtraOptions::LanguageCount - 1); locale::Select(o.language); break;
     case PlayerPoint: o.playerPoint = !o.playerPoint; break;
     case Hitboxes: Cycle(o.hitboxes, delta, ExtraOptions::HitboxesOff, ExtraOptions::HitboxesAll); break;
+    case BossInfo: o.bossInfo = !o.bossInfo; break;
     case Smooth: o.smoothMotion = !o.smoothMotion; break;
     case Aspect: Cycle(o.aspect, delta, 0, 3); o.ApplyAspect(); break;
     case Effects: o.reduceFlashes = !o.reduceFlashes; break;
@@ -402,7 +407,7 @@ void CTitleScreen::ChangeOption(int delta, bool confirm)
             locale::Select(o.language);
             break;
         case 1:
-            o.playerPoint = o.smoothMotion = o.reduceFlashes = true;
+            o.playerPoint = o.smoothMotion = o.reduceFlashes = o.bossInfo = false;
             o.hitboxes = ExtraOptions::HitboxesOff;
             o.aspect = 0;
             o.ApplyAspect();
@@ -482,6 +487,7 @@ void CTitleScreen::DrawOptionMenu()
             setting(Text(u8"\u78b0\u649e\u7bb1"),Text(mode));
             break;
         }
+        case BossInfo: setting(Text(u8"Boss \u4fe1\u606f"),toggle(o.bossInfo)); break;
         case Smooth: setting(Text(u8"\u5e73\u6ed1"),toggle(o.smoothMotion)); break;
         case Effects: setting(Text(u8"\u95ea\u70c1"),Text(o.reduceFlashes ? u8"\u51cf\u5f31" : u8"\u6b63\u5e38")); break;
         case Aspect: {
@@ -548,7 +554,8 @@ void CTitleScreen::ParseMenuKey(unsigned short key)
             do { Cycle(m_mainCursor, 1, MainGame, Quit); } while (!MainEnabled(m_mainCursor));
             op::Sound(1);
         }
-        if (confirm && MainEnabled(m_mainCursor)) {
+        if (m_pPressed) m_mainCursor = Practice;
+        if ((confirm || m_pPressed) && MainEnabled(m_mainCursor)) {
             op::Sound(11);
             switch (m_mainCursor) {
             case MainGame:

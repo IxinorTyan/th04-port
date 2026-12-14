@@ -58,10 +58,20 @@ bool CReplay::Reset()
 	return true;
 }
 
+bool CReplay::HasStage(int stage) const
+{
+ return stage>=0 && stage<7 && m_stageFlag[stage] && !m_keyState[stage].empty();
+}
+
+bool CReplay::LoadStage(const char* path,int stage)
+{
+ return LoadFile(path) && HasStage(stage);
+}
+
 bool CReplay::HasRecordedStage() const
 {
 	for (int i=0;i<7;i++)
-		if (m_stageFlag[i]!=0 && !m_keyState[i].empty())
+		if (HasStage(i))
 			return true;
 	return false;
 }

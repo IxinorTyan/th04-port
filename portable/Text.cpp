@@ -54,7 +54,9 @@ void Quad(GLuint texture,int width,int height,float x,float y,float sx,float sy,
 bool CPC98Font::CreateTextureForCommonChar(){return true;}
 void CPC98Font::DestroyTextureForCommonChar(){}
 GLuint CPC98Font::GetDisplayListForChar(int){return 0;}
-void CPC98Font::FinalizeCache(){for(auto& pair:textCache)pair.second.image->Destroy();textCache.clear();textAge.clear();}
+void CPC98Font::FinalizeCache(){
+ if(s_bFontLoaded){glDeleteTextures(1,&s_fontTex);s_fontTex=0;s_bFontLoaded=false;}
+ for(auto& pair:textCache)pair.second.image->Destroy();textCache.clear();textAge.clear();}
 namespace locale {
 const char* Line(const std::string& key,int* glyphs){
  if(Japanese())return nullptr;
@@ -155,9 +157,50 @@ void Print(const std::string& text,int x,int y,float r,float g,float b,int weigh
  }
 }
 }
+#ifndef __EMSCRIPTEN__
+int CPC98Font::ConvertCharToTexXY(float* x,float* y,unsigned char* str){
+ unsigned a=str[0],b=str[1];if(a<128){*x=8*a/2048.f;*y=2032/2048.f;return 1;}
+ if(a>=0xa1&&a<=0xdf){*x=8*(a-0xa0)/2048.f;*y=2016/2048.f;return 1;}
+ if(!((a>=0x81&&a<=0x9f)||(a>=0xe0&&a<=0xfc))||b<0x40||b>0xfc||b==0x7f)return 0;
+ if(b>0x7f)b--;if(a>=0xe0)a-=0x40;int cx=16+(a-0x81)*32;if(b>=0x9e){cx+=16;b-=0x5e;}*x=cx/2048.f;*y=(2032-(528+(b-0x40)*16))/2048.f;return 2;
+}
+
+bool CPC98Font::LoadAnex86BMP(const char* path,bool){
+ auto bitmap=web::ReadBitmap(path);
+ if(bitmap.width!=2048 || bitmap.height!=2048)return false;
+ for(size_t i=0;i<bitmap.rgba.size();i+=4){
+  bitmap.rgba[i+3]=255-bitmap.rgba[i];
+  bitmap.rgba[i]=bitmap.rgba[i+1]=bitmap.rgba[i+2]=255;
+ }
+ glGenTextures(1,&s_fontTex);
+ glBindTexture(GL_TEXTURE_2D,s_fontTex);
+ glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,2048,2048,0,GL_RGBA,GL_UNSIGNED_BYTE,bitmap.rgba.data());
+ glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+ glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+ glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+ glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+ s_bFontLoaded=true;
+ return true;
+}
+bool CPC98Font::DrawStringFromAtlas(GLuint atlas,char* text,int count,int x,int y,float r,float g,float b,float alpha){
+ for(int n=0;n<count&&*text;n++){
+  float sx,sy;
+  int len=ConvertCharToTexXY(&sx,&sy,reinterpret_cast<unsigned char*>(text));
+  if(!len||(len==2&&!text[1]))break;
+  Quad(atlas,len*8,16,x,480-y-16,sx,sy,len*8/2048.f,16/2048.f,r,g,b,alpha);
+  x+=len*8;
+  text+=len;
+ }
+ return true;
+}
+#endif
 bool CPC98Font::DrawString(char* text,int count,int x,int y,float r,float g,float b,float alpha,bool upper,float scale){
  if(!text)return false;std::string bytes;for(int n=0;n<count&&*text;n++){unsigned char c=*text++;bytes.push_back(c);if((CGame::GVar().m_textCodePage==936?(c>=0x81&&c<=0xfe):(c>=0x81&&c<=0x9f||c>=0xe0&&c<=0xfc))&&*text)bytes.push_back(*text++);}
  if(bytes.empty())return true;
+#ifndef __EMSCRIPTEN__
+ if(s_bFontLoaded && !CGame::GVar().m_bUseSystemFont && CGame::GVar().m_options.language==ExtraOptions::Japanese && upper && scale==1)
+  return DrawStringFromAtlas(s_fontTex,bytes.data(),count,x,y,r,g,b,alpha);
+#endif
  auto* image=locale::Cached(bytes,int(bytes.size())*8,CGame::GVar().m_textCodePage,0);
  GLint w,h;glBindTexture(GL_TEXTURE_2D,image->GetTexID());glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_WIDTH,&w);glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_HEIGHT,&h);Quad(image->GetTexID(),image->m_width,16,x,upper?480-y-16*scale:y,0,0,float(image->m_width)/w,16.f/h,r,g,b,alpha,scale);return true;
 }

@@ -77,6 +77,8 @@ public:
  StageCarryState m_stageCarry[7];
  void TouchMotion(float& x,float& y,bool playback);
  bool HasRecordedStage() const;
+ bool HasStage(int stage) const;
+ bool LoadStage(const char* path,int stage);
  int ReadFrame() const {return m_opIdx;}
  int ReadStage() const {return m_opStage;}
 

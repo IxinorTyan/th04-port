@@ -35,7 +35,7 @@ def main():
             ticks(4)
         def capture(name):
             dims=page.eval_on_selector('canvas','c=>[c.width,c.height,c.clientWidth/c.clientHeight]')
-            assert dims[:2]==[640,400] and abs(dims[2]-4/3)<.01, dims
+            assert dims[:2]==[640,400] and abs(dims[2]-16/10)<.01, dims
             if opt.screenshots:
                 opt.screenshots.mkdir(parents=True, exist_ok=True)
                 page.locator('canvas').screenshot(path=opt.screenshots/(name+'.png'))
@@ -136,10 +136,6 @@ def main():
         page.wait_for_function('th04.m._th05_scene()===2')
         ticks(260)
         press('p')
-        ticks(24)
-        assert scene()==2
-        press('ArrowDown')  # Extra is locked in the fresh test profile.
-        press('z')
         page.wait_for_function('th04.m._th05_scene()===3')
         ticks(32)
         press('z')
@@ -147,6 +143,8 @@ def main():
         press('z')
         ticks(20)
         assert scene()==3
+        press('z')
+        ticks(20)
         capture('practice-setup')
         press('z')
         page.wait_for_function('th04.m._th05_scene()===4')

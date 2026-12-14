@@ -1,11 +1,8 @@
-import factory from './th04.mjs';
+import {initializeGame} from './startup.mjs';
 import {createAudio} from './audio.mjs';
-import {createStore} from './storage.mjs';
-import {loadAssets,importAssets,installAssets,clearAssets,REQUIRED,OPTIONAL} from './data.mjs';
+import {loadAssets,importAssets,clearAssets,REQUIRED,OPTIONAL} from './data.mjs';
 import {bindReplays} from './replay.mjs';
-import {bindInput, configurePractice} from './input.mjs';
 import {startClock} from './clock.mjs';
-import {fontCells} from './font-cells.mjs';
 
 const el=id=>document.getElementById(id),canvas=el('canvas');
 const notify=text=>el('status').textContent=text;
@@ -45,19 +42,8 @@ el('start').onclick=async()=>{
     let audio;
     try {
         audio=await createAudio();
-        const m=await factory({canvas,eaglerAudio:audio,eaglerError:fail,printErr:console.error});
-        m.eaglerFontCells=await fontCells(fonts);
-        const store=createStore(m);
-        await store.initialize();
-        installAssets(m,assets);
-        configurePractice(m);
-        if(!m._th05_initialize())throw Error(el('status').textContent);
-        bindInput(m,canvas);
+        const {m,store,save}=await initializeGame({canvas,audio,fonts,assets,fail});
         const refresh=bindReplays(m,store,notify);
-        async function save(){
-            if(!m._th05_save())throw Error('保存失败');
-            await store.sync();
-        }
         await save();
         el('save').onclick=async()=>{
             canvas.focus();
@@ -65,8 +51,6 @@ el('start').onclick=async()=>{
         };
         el('full').onclick=()=>{canvas.focus();el('screen').requestFullscreen().catch(fail);};
         el('panel').hidden=true;el('controls').hidden=false;canvas.focus();
-        document.addEventListener('visibilitychange',()=>{if(document.hidden)save().catch(fail);});
-        window.addEventListener('pagehide',()=>save().catch(fail));
         if(new URLSearchParams(location.search).has('debug')) window.th04={m,store,audio};
         notify('游戏已启动');
         startClock(m,scene=>{

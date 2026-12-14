@@ -16,13 +16,10 @@ canvas[data-aspect=fill] { width:100vw; height:100dvh; }
 </style>
 <canvas id="canvas" width="640" height="400" tabindex="0"></canvas>
 <script type="module">
-import factory from './th04.mjs';
+import {initializeGame} from './startup.mjs';
 import {createAudio, hasAkyu} from './audio.mjs';
-import {createStore} from './storage.mjs';
-import {installAssets, REQUIRED} from './data.mjs';
-import {bindInput, configurePractice} from './input.mjs';
+import {REQUIRED} from './data.mjs';
 import {startClock} from './clock.mjs';
-import {fontCells} from './font-cells.mjs';
 
 const canvas = document.querySelector('canvas');
 const focus = () => canvas.focus({preventScroll:true});
@@ -53,25 +50,14 @@ window.addEventListener('pointerdown', unlock);
 
 const names = await (await fetch('/local/fonts')).json();
 const fontFiles = Promise.all(names.map(async name => [name, await fetch('/local' + name)]));
-const m = await factory({canvas, eaglerAudio:sound, eaglerError:console.error});
 const fonts = new Map(await fontFiles);
-m.eaglerFontCells = await fontCells(fonts);
-const store = createStore(m);
-await store.initialize();
-installAssets(m, new Map(await Promise.all(REQUIRED.map(async (name,i) => {
+const assets = new Map(await Promise.all(REQUIRED.map(async (name,i) => {
     const response = await fetch('/local/' + i);
     if (!response.ok) throw Error(name);
     return [name, new Uint8Array(await response.arrayBuffer())];
-}))));
-configurePractice(m);
-if (!m._th05_initialize()) throw Error('TH04 initialization failed');
-bindInput(m, canvas);
-if (new URLSearchParams(location.search).has('debug')) window.th04 = {m, get audio(){ return audio; }};
-function save() {
-    m._th05_save();
-    return store.sync();
-}
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+ })));
+const {m,store,save}=await initializeGame({canvas,audio:sound,fonts,assets,fail:console.error});
+if (new URLSearchParams(location.search).has('debug')) window.th04 = {m,store,get audio(){ return audio; }};
 startClock(m, () => store.sync(), console.error, async () => {
     await save();
     location.reload();

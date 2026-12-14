@@ -127,6 +127,15 @@ int CGlobalVariableAndStatistics::DreamScoreUnit() const
 	return kDreamTable[d];
 }
 
+void CGlobalVariableAndStatistics::BeginReplay(CReplay&& replay,int stage)
+{
+	m_replay.CloseStage();
+	m_replay=std::move(replay);
+	m_bReplayMode=true;
+	m_playStage=stage;
+	OnBeginGame();
+}
+
 void CGlobalVariableAndStatistics::LoadConfig()
 {
 	m_options = {};
@@ -198,6 +207,7 @@ void CGlobalVariableAndStatistics::LoadConfig()
 		             options[12]!=0, options[13], options[14]};
 		const int aspect = fgetc(fp);
 		if (aspect >= 0 && aspect < 4) m_options.aspect = aspect;
+		m_options.bossInfo = fgetc(fp)==1;
 	}
 	fclose(fp);
 }
@@ -273,7 +283,7 @@ bool CGlobalVariableAndStatistics::SaveConfig()
 	const auto& o = m_options;
 	const unsigned char options[] = {
 		static_cast<unsigned char>(o.language), o.playerPoint, static_cast<unsigned char>(o.hitboxes), o.smoothMotion, o.reduceFlashes,
-		static_cast<unsigned char>(o.musicVolume), static_cast<unsigned char>(o.effectVolume), static_cast<unsigned char>(o.aspect)
+		static_cast<unsigned char>(o.musicVolume), static_cast<unsigned char>(o.effectVolume), static_cast<unsigned char>(o.aspect), o.bossInfo
 	};
 	append(options, sizeof(options));
 	return AtomicWriteBytes(TH05_SAVE("th04_game.cfg"), buf.data(), buf.size());
@@ -363,8 +373,8 @@ void CGlobalVariableAndStatistics::LoadHighScore()
 				memset(m_highScoreName[i][j][k], 0xC4, 8);
 				m_highScoreName[i][j][k][8]=0;
 				m_highScoreName[i][j][k][9]=0;
-				m_highScore[i][j][k]=0;
-				m_highScoreFlag[i][j][k]=0;
+				m_highScore[i][j][k]=(10-k)*10000;
+				m_highScoreFlag[i][j][k]=static_cast<unsigned char>(5-k/2);
 			}
 
 	// Decode native TH04 GENSOU.SCR (1960 bytes = 2 chars x 5 ranks x 196 bytes)
