@@ -457,7 +457,7 @@ void CChara::DrawCollisionArea()
 	const bool boxes = display.hitboxes != ExtraOptions::HitboxesOff;
 	const bool focused = CCommonFunctionInput::LShiftKey(m_pStage->GetCurKeyState());
 	const bool point = (focused && display.playerPoint) ||
-	                   (CGame::GVar().m_bPracticeMode && practiceOptions.alwaysHitbox);
+	                   practiceOptions.alwaysHitbox;
 	if (!boxes && !point) return;
 
 	const int x = int(m_curX) >> 4, y = int(m_curY) >> 4;

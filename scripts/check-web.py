@@ -150,6 +150,40 @@ def main():
         page.wait_for_function('th04.m._th05_scene()===4')
         ticks(65)
         print('Practice stage started')
+
+        def return_to_title():
+            page.reload()
+            start()
+            if scene()==1:
+                press('z')
+            page.wait_for_function('th04.m._th05_scene()===2')
+            ticks(260)
+
+        return_to_title()
+        clears = page.evaluate("Array.from(th04.store.read('th04_game.cfg').slice(12,32))")
+        press('ArrowDown')
+        press('z')
+        ticks(24)
+        assert scene()==2
+        for key in ('ArrowUp','ArrowUp','ArrowUp','z'):
+            press(key)
+        for letter in 'badapqle':
+            press(letter)
+        assert scene()==2
+        for letter in 'badapple':
+            press(letter)
+        capture('about-unlocked')
+        return_to_title()
+        assert page.evaluate("Array.from(th04.store.read('th04_game.cfg').slice(12,32))")==clears
+        press('ArrowDown')
+        press('z')
+        page.wait_for_function('th04.m._th05_scene()===3')
+        ticks(32)
+        press('z')
+        ticks(32)
+        press('z')
+        page.wait_for_function('th04.m._th05_scene()===4 && th04.m._th05_replay_stage()===6')
+        print('About unlock persisted without adding clears')
         optional=['MIKO.CFG','GENSOU.SCR']
         if all((opt.assets/n).is_file() for n in optional):
             page.close()

@@ -35,6 +35,8 @@ On Windows, set `TH04_PC98_FONT` to the path of a 2048×2048 PC-98 font BMP to u
 
 ## Practice and replays
 
+The About screen has a keyboard shortcut hinted at by the Stage 3 theme. It unlocks Extra and all practice stages without marking any run as cleared.
+
 ### Practice a phase
 
 1. Choose **Practice**. Use up/down to select a stage and left/right to change difficulty. Extra has a fixed difficulty; switching back restores your selection.
@@ -59,6 +61,7 @@ Press `Tab` in **Option** to switch pages. Menus, dialogue, endings and Music Ro
 | Hitboxes | Off | Show just the player’s hitbox or all collision overlays |
 | Smoothing | Off | Interpolates movement and background scrolling between ticks while keeping sprite edges sharp |
 | Flashes | Normal | Reduced mode blends white flashes and scattered sparks at 50% opacity. Bomb portraits, shot impacts and invincibility cues retain their original appearance |
+| Stage Intro | On | Turn off to skip stage title transitions and start the stage music immediately |
 | Boss Info | Off | Adds phase and timer details to the original health display |
 | Web aspect ratio | 16:10 | Fits the original 640×400 proportions to the window. Also supports 4:3, 16:9 and stretch to fill |
 

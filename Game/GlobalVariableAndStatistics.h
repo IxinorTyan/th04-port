@@ -21,6 +21,7 @@ struct ExtraOptions {
 	int effectVolume = 100;
 	int aspect = 0;
 	bool bossInfo = false;
+	bool stageIntro = true;
 	void ApplyAspect() const;
 };
 
@@ -45,6 +46,7 @@ public:
 	//loaded from config
 	bool m_bClear[4][5];
 	bool m_bExtraPlayable[4];
+	bool m_allStagesUnlocked = false;
 	unsigned char m_defaultHighScoreName[10];
 	char m_defaultReplayName[10];
 

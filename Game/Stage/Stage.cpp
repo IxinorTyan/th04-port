@@ -377,10 +377,11 @@ void CStage::Initialize()
 	m_lastGameKeyState=0;
 	m_curGameKeyState=0;
 	ApplyPracticeWarp();
- if(practice::TakeQuickIntro()&&!CGame::GVar().m_bReplayMode){
-  if(m_bLogo){char bgm[16];if(CGame::GVar().m_playStage==0)strcpy(bgm,CGame::GVar().m_playChara==1?"ST10":"ST00");else sprintf(bgm,"ST0%d",CGame::GVar().m_playStage);CPMDPlayer::UnloadPMDData();CCommonFunctionMusicSE::LoadMusicToPMDFromDat(&CGame::s_pCurGame->m_th5Dat2,bgm);CPMDPlayer::SetVolume(100);CPMDPlayer::Play();}
-  m_bLogo=false;
- }
+	const bool quickRetry=practice::TakeQuickIntro() && !CGame::GVar().m_bReplayMode;
+	if(m_bLogo && !original::DemoActive() && (quickRetry || !CGame::GVar().m_options.stageIntro)){
+		m_bLogo=false;
+		m_pStageRes->StartStageMusic();
+	}
  GetPhaseTimeout();
  CGame::GVar().OnStageEnter();
  TickBossBar();

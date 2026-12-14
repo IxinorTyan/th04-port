@@ -6,8 +6,9 @@
 namespace th5w {
 namespace {
 enum MainRow { MainGame, Extra, Practice, Replay, HighScore, MusicRoom, Option, About, Quit, MainCount };
+constexpr char SongCode[] = "BADAPPLE";
 enum OptionRow { PageTitle, Rank, Lives, Bombs, BGM, SE, Speed, Language, PlayerPoint,
-                 Hitboxes, Smooth, Effects, Aspect, BossInfo, MusicVolume, EffectVolume, Reset, LeaveOptions };
+                 Hitboxes, Smooth, Effects, Aspect, StageIntro, BossInfo, MusicVolume, EffectVolume, Reset, LeaveOptions };
 struct OptionPage {
     const char* name;
     std::vector<OptionRow> rows;
@@ -18,14 +19,15 @@ const OptionPage Pages[] = {
 #ifdef __EMSCRIPTEN__
                  Aspect,
 #endif
-                 BossInfo, Reset, LeaveOptions}},
+                 StageIntro, BossInfo, Reset, LeaveOptions}},
     {u8"\u58f0\u97f3", {PageTitle, BGM, SE, MusicVolume, EffectVolume, Reset, LeaveOptions}},
 };
-int OptionY(int row, OptionRow item)
+int OptionY(int row, const OptionPage& page)
 {
+    const auto item = page.rows[row];
     if (item == Reset) return 298;
     if (item == LeaveOptions) return 318;
-    return 168 + row * 18;
+    return 168 + row * (page.rows.size()>9 ? 16 : page.rows.size()>8 ? 18 : 20);
 }
 constexpr int Inactive = 1, Active = 8, Locked = 12, Description = 15;
 constexpr int PaletteFadeFrames = 15 + 63; // 15 color-0 frames, then 63 color frames.
@@ -322,7 +324,10 @@ void CTitleScreen::DrawMainMenu()
         DrawLabel(slot, 272, MainY(row), color);
     }
     DrawCursors(256, 352, MainY(m_mainCursor));
-    if (m_mainCursor == About) {
+    if (m_mainCursor == Extra && !m_extraUnlocked) {
+        const auto* text=locale::Text(u8"据说，About 里藏着一首曲子……");
+        locale::Print(text,624-locale::Pixels(text),op::ScreenY(384),1,1,1,2);
+    } else if (m_mainCursor == About) {
         const auto* text=locale::Text(u8"\u5173\u4e8e\u672c\u4f5c");
         locale::Print(text,624-locale::Pixels(text),op::ScreenY(384),1,1,1,2);
     } else if (m_mainCursor == Practice)
@@ -331,6 +336,18 @@ void CTitleScreen::DrawMainMenu()
         DrawDescription("\x83\x8a\x83\x76\x83\x8c\x83\x43\x82\xf0\x8d\xc4\x90\xb6\x82\xb5\x82\xdc\x82\xb7");
     else
         DrawDescription(MenuDescriptions[m_mainCursor == MainGame ? 22 + CGame::GVar().m_initDifficulty : originalRow[m_mainCursor]]);
+}
+
+void CTitleScreen::AboutLetter(char letter)
+{
+    auto& g = CGame::GVar();
+    if (!m_about || g.m_allStagesUnlocked) return;
+    m_songLetters = letter == SongCode[m_songLetters] ? m_songLetters + 1 : int(letter == SongCode[0]);
+    if (SongCode[m_songLetters]) return;
+    g.m_allStagesUnlocked = true;
+    m_extraUnlocked = true;
+    g.SaveConfig();
+    op::Sound(7);
 }
 
 void CTitleScreen::DrawAbout()
@@ -362,6 +379,18 @@ void CTitleScreen::DrawAbout()
     line(292,u8"\u611f\u8c22\u6e38\u73a9\uff01",true);
     line(310,u8"\u4e5f\u8c22\u8c22\u4f60\u770b\u5230\u8fd9\u91cc\u3002");
     line(352,u8"Esc\uff1a\u8fd4\u56de");
+    if (CGame::GVar().m_allStagesUnlocked) {
+        locale::Print(u8"♪ BAD APPLE!!",24,top+376,1.f,.81f,.27f,2);
+    } else if (m_songLetters) {
+        std::string song = u8"♪ ";
+        for (int i=0; SongCode[i]; ++i) {
+            if (i==3) song += ' ';
+            song += i<m_songLetters ? SongCode[i] : '_';
+        }
+        locale::Print(song,24,top+376,.87f,.79f,.92f);
+    } else {
+        locale::Print(locale::Text(u8"♪ 还记得第三面的道中曲吗？"),24,top+376,.56f,.53f,.62f);
+    }
 }
 
 void CTitleScreen::TurnPage(int delta)
@@ -386,6 +415,7 @@ void CTitleScreen::ChangeOption(int delta, bool confirm)
     case Language: Cycle(o.language, delta, 0, ExtraOptions::LanguageCount - 1); locale::Select(o.language); break;
     case PlayerPoint: o.playerPoint = !o.playerPoint; break;
     case Hitboxes: Cycle(o.hitboxes, delta, ExtraOptions::HitboxesOff, ExtraOptions::HitboxesAll); break;
+    case StageIntro: o.stageIntro = !o.stageIntro; break;
     case BossInfo: o.bossInfo = !o.bossInfo; break;
     case Smooth: o.smoothMotion = !o.smoothMotion; break;
     case Aspect: Cycle(o.aspect, delta, 0, 3); o.ApplyAspect(); break;
@@ -408,6 +438,7 @@ void CTitleScreen::ChangeOption(int delta, bool confirm)
             break;
         case 1:
             o.playerPoint = o.smoothMotion = o.reduceFlashes = o.bossInfo = false;
+            o.stageIntro = true;
             o.hitboxes = ExtraOptions::HitboxesOff;
             o.aspect = 0;
             o.ApplyAspect();
@@ -446,7 +477,7 @@ void CTitleScreen::DrawOptionMenu()
         const auto item = page.rows[row];
         const bool selected = row == m_optionCursor;
         const int color = selected ? Active : Inactive;
-        const int y = OptionY(row, item);
+        const int y = OptionY(row, page);
         int description = -1;
         bool centered = item==PageTitle;
         const auto localized = [&](const std::string& text, int center) {
@@ -487,6 +518,7 @@ void CTitleScreen::DrawOptionMenu()
             setting(Text(u8"\u78b0\u649e\u7bb1"),Text(mode));
             break;
         }
+        case StageIntro: setting(Text(u8"\u5173\u5361\u5f00\u573a"),toggle(o.stageIntro)); break;
         case BossInfo: setting(Text(u8"Boss \u4fe1\u606f"),toggle(o.bossInfo)); break;
         case Smooth: setting(Text(u8"\u5e73\u6ed1"),toggle(o.smoothMotion)); break;
         case Effects: setting(Text(u8"\u95ea\u70c1"),Text(o.reduceFlashes ? u8"\u51cf\u5f31" : u8"\u6b63\u5e38")); break;
@@ -519,7 +551,9 @@ void CTitleScreen::DrawOptionMenu()
         const int y = int(mouse.y) - 40;
 #endif
         for (int row = 0; row < int(page.rows.size()); ++row) {
-            if (Bounds{250, OptionY(row, page.rows[row]) - 2, 144, 20}.contains(mouse.x, float(y))) {
+            const int top = OptionY(row, page);
+            const int height = row+1 < int(page.rows.size()) ? std::min(20,OptionY(row+1,page)-top) : 20;
+            if (Bounds{250, top - 2, 144, height}.contains(mouse.x, float(y))) {
                 m_optionCursor = row;
                 ChangeOption(mouse.x < 320 ? -1 : 1, true);
                 break;
@@ -547,11 +581,11 @@ void CTitleScreen::ParseMenuKey(unsigned short key)
         }
         // ReC98 th04/op/m_main.cpp:283-299,367-420: evaluate Up and Down independently, then confirm, then cancel.
         if (op::Input::UpKey(key)) {
-            do { Cycle(m_mainCursor, -1, MainGame, Quit); } while (!MainEnabled(m_mainCursor));
+            do { Cycle(m_mainCursor, -1, MainGame, Quit); } while (m_mainCursor != Extra && !MainEnabled(m_mainCursor));
             op::Sound(1);
         }
         if (op::Input::DownKey(key)) {
-            do { Cycle(m_mainCursor, 1, MainGame, Quit); } while (!MainEnabled(m_mainCursor));
+            do { Cycle(m_mainCursor, 1, MainGame, Quit); } while (m_mainCursor != Extra && !MainEnabled(m_mainCursor));
             op::Sound(1);
         }
         if (m_pPressed) m_mainCursor = Practice;
@@ -579,6 +613,7 @@ void CTitleScreen::ParseMenuKey(unsigned short key)
                     if (art.Load(CGame::s_pCurGame->m_th5Dat1,"ED04.PI",palette))
                         m_aboutArt=art.Image(palette);
                 }
+                m_songLetters=0;
                 m_about=true;
                 break;
             case Quit: m_quitCode = TITLESCREEN_END_QUIT_GAME; break;

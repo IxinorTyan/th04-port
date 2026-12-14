@@ -109,6 +109,7 @@ void CGlobalVariableAndStatistics::LoadProgramConfig()
 
 bool CGlobalVariableAndStatistics::ExtraUnlocked(int chara, int shot) const
 {
+	if (m_allStagesUnlocked) return true;
 	const int c = chara & 1;
 	const int bit = 1 << (shot & 1);
 	for (int d = 1; d <= 3; d++) // Normal, Hard, Lunatic (Easy does NOT unlock Extra in TH04)
@@ -139,6 +140,7 @@ void CGlobalVariableAndStatistics::BeginReplay(CReplay&& replay,int stage)
 void CGlobalVariableAndStatistics::LoadConfig()
 {
 	m_options = {};
+	m_allStagesUnlocked = false;
 	m_nInitLife=3;
 	m_nInitBomb=2;
 	m_initDifficulty=1;
@@ -208,6 +210,8 @@ void CGlobalVariableAndStatistics::LoadConfig()
 		const int aspect = fgetc(fp);
 		if (aspect >= 0 && aspect < 4) m_options.aspect = aspect;
 		m_options.bossInfo = fgetc(fp)==1;
+		m_options.stageIntro = fgetc(fp)!=0; // Older files end before this setting.
+		m_allStagesUnlocked = fgetc(fp)==1;
 	}
 	fclose(fp);
 }
@@ -283,7 +287,8 @@ bool CGlobalVariableAndStatistics::SaveConfig()
 	const auto& o = m_options;
 	const unsigned char options[] = {
 		static_cast<unsigned char>(o.language), o.playerPoint, static_cast<unsigned char>(o.hitboxes), o.smoothMotion, o.reduceFlashes,
-		static_cast<unsigned char>(o.musicVolume), static_cast<unsigned char>(o.effectVolume), static_cast<unsigned char>(o.aspect), o.bossInfo
+		static_cast<unsigned char>(o.musicVolume), static_cast<unsigned char>(o.effectVolume), static_cast<unsigned char>(o.aspect), o.bossInfo,
+		o.stageIntro, m_allStagesUnlocked
 	};
 	append(options, sizeof(options));
 	return AtomicWriteBytes(TH05_SAVE("th04_game.cfg"), buf.data(), buf.size());
@@ -291,6 +296,7 @@ bool CGlobalVariableAndStatistics::SaveConfig()
 
 bool CGlobalVariableAndStatistics::PracticeStageUnlocked(int stage) const
 {
+ if(m_allStagesUnlocked) return stage>=0 && stage<=6;
  const int style = PlayStyleIndex();
  return stage>=0 && stage<6 && style>=0 && style<4 &&
   m_playDifficulty>=0 && m_playDifficulty<4 &&

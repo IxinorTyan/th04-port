@@ -38,6 +38,7 @@ int th05_alive();
 int th05_scene();
 int th04_current_stage_frame();
 void th05_key(int key, int down);
+void th04_about_letter(int letter);
 void th05_clear();
 void th05_focus(int active);
 void th05_mouse(double x, double y, int down);
@@ -1077,6 +1078,8 @@ int run_desktop(const RunOptions& opt) {
                     continue;
                 }
                 const SDL_Scancode sc = ev.key.scancode;
+                if (down && !ev.key.repeat && sc >= SDL_SCANCODE_A && sc <= SDL_SCANCODE_Z)
+                    th04_about_letter('A' + sc - SDL_SCANCODE_A);
                 if (sc >= 0 && sc < SDL_SCANCODE_COUNT) g_scancode_down[sc] = down;
                 const int vk = sdl_scancode_to_vk(sc);
                 if (vk != 0) {
